@@ -1010,7 +1010,7 @@ function buildPerfDetail() {
         </div>`
       : graphBlock({ id: 'gMain', caption: '% Utilization', captionRight: '100%', color: pal.cpu });
     html = `
-      <div class="perf-head"><h2>CPU</h2><span class="model">${esc(s.cpu.brand ? `${s.cpu.manufacturer || ''} ${s.cpu.brand}`.trim() : '')}</span></div>
+      <div class="perf-head"><h2>CPU</h2><span class="model">${esc(cpuModelName(s.cpu))}</span></div>
       <div id="graphArea">${graph}</div>
       <div class="perf-stats">
         <div class="perf-live">
@@ -1110,6 +1110,17 @@ function buildPerfDetail() {
       ]);
     };
   }
+}
+
+// systeminformation splits "12th Gen Intel(R) Core(TM) i5-12400F" into
+// manufacturer "Intel" + brand "Gen Intel® Core™ i5-12400F"; avoid
+// printing the vendor twice or a dangling "Gen".
+function cpuModelName(cpu) {
+  const brand = (cpu.brand || '').replace(/^Gen\s+/, '');
+  if (!brand) return cpu.manufacturer || '';
+  return cpu.manufacturer && !brand.toLowerCase().includes(cpu.manufacturer.toLowerCase())
+    ? `${cpu.manufacturer} ${brand}`
+    : brand;
 }
 
 function setText(id, v) {
@@ -1247,7 +1258,7 @@ function perfSummaryText() {
   const s = state.stats;
   if (!s) return '';
   const lines = [`${s.hostname} - ${s.platform}`, `Up time: ${fmtUptime(s.uptime)}`, ''];
-  lines.push(`CPU: ${s.cpu.manufacturer || ''} ${s.cpu.brand || ''}`.trim());
+  lines.push(`CPU: ${cpuModelName(s.cpu)}`);
   lines.push(`  Utilization ${Math.round(s.cpu.loadPercent)}%, speed ${s.cpu.speedGHz ? s.cpu.speedGHz.toFixed(2) + ' GHz' : 'n/a'}, ${s.cpu.cores} cores / ${s.cpu.threads} logical`);
   lines.push(`Memory: ${fmtBytes(s.mem.used)} / ${fmtBytes(s.mem.total)} (${Math.round(s.mem.usePercent)}%)`);
   s.disks.forEach((d, i) => lines.push(`Disk ${i} (${d.mount}): ${fmtBytes(d.used)} / ${fmtBytes(d.size)}${d.activeTime != null ? `, active ${Math.round(d.activeTime)}%` : ''}`));
