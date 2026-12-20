@@ -1,8 +1,17 @@
 # Web Task Manager
 
-A single-page, read-only server monitoring dashboard styled after the Windows Task Manager "Performance" tab: a resource list (CPU, Memory, Network, Uptime, each disk) on the left, each with a live thumbnail graph, and a big detail view on the right with a zoomable/pannable chart (scroll to zoom, drag to pan, double-click to reset) plus stats. CPU has an extra toggle for a per-logical-core grid, just like Task Manager's "Logical processors" view. All data is read straight from the OS (`lm-sensors` / `/sys/class/hwmon` on Linux for CPU temperature), refreshed every 2 seconds.
+A read-only server monitor that looks and behaves like the Windows 11 Task Manager, in the browser. It is meant for watching a Linux (Ubuntu Server) box from any device on the LAN.
 
-Uptime gets its own long-term chart: samples are persisted in the browser (`localStorage`) once a minute so the trend survives page reloads, plotted against a fixed, deliberately huge 100,000-hour ceiling — it reads as a slowly climbing line that drops back to the bottom only on an actual restart.
+- **Processes**: every process, grouped by name (expandable), split into user and system (root) processes. CPU and memory cells are heat-mapped like in Task Manager, the column headers show totals, and you can sort by any column.
+- **Performance**: CPU, Memory, Disk, Ethernet/Wi-Fi, GPU and Up time, each with a live thumbnail graph. The detail view uses Task Manager's grid graph and stat layout: utilization, speed, temperature, processes, threads, handles, cache sizes; disk **active time**, response time and read/write speed from `/proc/diskstats`; network send/receive with adapter info; GPU load, VRAM, temperature and power. Right-click the CPU graph to switch to **Logical processors**.
+- **Users**: CPU, memory and process count per Linux user, with login sessions from `who`.
+- **Details**: a flat process list with PID, status, user, priority and command line.
+- **Services**: systemd services (status, PID, description). Only available when running natively, because the Docker image has no `systemctl`.
+- **Settings**: update speed (1 s / 2 s / 4 s / paused), start page, dark/light/system theme, and sign-out.
+
+The search box (Ctrl+F) filters by name, user, PID or command line. Right-click a row to copy its name, PID or command line, or to jump to Details. Nothing can be killed or changed from the page.
+
+Up time history is kept in the browser (`localStorage`), one sample per minute, so the long-term graph survives reloads. It drops back to the bottom only on an actual restart.
 
 Signing in with Discord is required first — see **Discord login setup** below. This is meant to be run on a trusted local network only; login is an extra safety net, not a reason to expose it to the internet.
 
@@ -115,6 +124,6 @@ AMD/Intel GPUs don't need any of this: their temperature is read straight from `
 
 - `server.js` — Express app + HTTP server (stats API, auth routes)
 - `lib/auth.js` — Discord OAuth2 code exchange, signed session cookies, the `requireAuth` gate
-- `public/` — static frontend (vanilla JS, Chart.js + chartjs-plugin-zoom for the graphs)
+- `public/` — static frontend (vanilla JS, graphs drawn on plain `<canvas>`, no external libraries)
 - `Dockerfile`, `docker-compose.yml` — containerization
 - `.env` (not committed — copy from `.env.example`) — Discord client ID/secret/redirect URI, allowed Discord user IDs, optional session secret
